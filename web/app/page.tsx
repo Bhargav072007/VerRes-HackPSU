@@ -1,4 +1,5 @@
-import { Landing } from "@/components/landing";
+import { MarginLanding } from "@/components/referees-margin/landing";
+
 export default function Home() {
-  return <Landing />;
+  return <MarginLanding />;
 }

@@ -14,8 +14,6 @@ export function EvidencePanel({ report, citationId, onClose, shared = false }: {
   if (citationId && citationId !== lastCitation) setLastCitation(citationId);
   const citation = report.paper?.citations?.find(c => c.id === (citationId || lastCitation));
   const data = citation && evidenceDetails(report, citation);
-  const reference = report.paper?.references?.find(r => r.id === citation?.reference_id);
-  const quotes = data && shared && !data.source?.passages?.length ? data.support?.evidence ?? [] : data?.quotes ?? [];
   return <Dialog.Root open={!!citationId && !!citation} onOpenChange={open => { if (!open) onClose(); }}>
       {citation && data && <Dialog.Portal>
         <Dialog.Overlay className="report-overlay evidence-backdrop fixed inset-0 z-50" />
@@ -24,12 +22,25 @@ export function EvidencePanel({ report, citationId, onClose, shared = false }: {
           const target = returnFocus.current;
           if (target?.isConnected && target !== document.body) target.focus({ preventScroll: true });
           else document.querySelector<HTMLButtonElement>(`[data-citation-id="${CSS.escape(citationId || lastCitation)}"]`)?.focus({ preventScroll: true });
-        }} className="report-overlay evidence-panel fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l bg-background sm:max-w-[820px]">
+        }} className="report-overlay rm-evidence-overlay evidence-panel fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l bg-background sm:max-w-[820px]">
             <header className="flex shrink-0 items-center justify-between border-b bg-white px-6 py-5 sm:rounded-tl-xl sm:px-8">
               <div><Dialog.Title className="font-serif text-2xl">Evidence details</Dialog.Title><Dialog.Description className="mt-1 text-xs text-muted-foreground">Follow the claim to its source.</Dialog.Description></div>
               <Dialog.Close aria-label="Close evidence" className="rounded-md border p-2.5"><X size={18} /></Dialog.Close>
             </header>
-            <div key={citation.id} className="min-h-0 overflow-y-auto overscroll-contain px-6 py-6 sm:px-8">
+            <EvidenceBody report={report} citationId={citation.id} shared={shared} />
+        </Dialog.Content>
+      </Dialog.Portal>}
+  </Dialog.Root>;
+}
+
+export function EvidenceBody({ report, citationId, shared = false }: { report: Report; citationId: string; shared?: boolean }) {
+  const citation = report.paper?.citations?.find(c => c.id === citationId);
+  if (!citation) return null;
+  const data = evidenceDetails(report, citation);
+  const reference = report.paper?.references?.find(r => r.id === citation.reference_id);
+  const quotes = shared && !data.source?.passages?.length ? data.support?.evidence ?? [] : data.quotes;
+  return (
+            <div key={citation.id} className="rm-evidence-body min-h-0 overflow-y-auto overscroll-contain px-6 py-6 sm:px-8">
               <div className="flex flex-wrap items-center gap-2"><VerdictBadge status={data.displayVerdict} />{data.mismatches.map((m, i) => <span key={i} className="rounded-md border bg-white px-2 py-1 text-xs text-muted-foreground">{m.replaceAll("_", " ").toLowerCase()}</span>)}</div>
               <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-muted-foreground"><span>Reference</span><VerdictBadge status={report.existence?.find(e => e.reference_id === citation.reference_id)?.status} /><span>Retraction</span><VerdictBadge status={report.retractions?.find(e => e.reference_id === citation.reference_id)?.status} /></div>
               {data.needsReview && <p role="status" className="mt-4 rounded-md border bg-white p-4 text-sm font-medium leading-6">{data.needsReview}</p>}
@@ -60,7 +71,5 @@ export function EvidencePanel({ report, citationId, onClose, shared = false }: {
               <Provenance label="Retraction check" value={report.retractions?.find(e => e.reference_id === citation.reference_id)} />
               <nav aria-label="Evidence links" className="mt-6 space-y-2 border-t pt-5">{data.links.map(({ href, label }) => <a key={href} href={href} target="_blank" rel="noreferrer" className="flex items-start justify-between gap-3 rounded-md border bg-white p-3 text-xs"><span className="min-w-0"><span className="font-medium">{label}</span><span className="mt-1 block break-all text-xs text-muted-foreground">{href}</span></span><ArrowUpRight size={14} className="shrink-0" /></a>)}{!data.links.length && <p className="text-xs text-muted-foreground">No evidence links available.</p>}</nav>
             </div>
-        </Dialog.Content>
-      </Dialog.Portal>}
-  </Dialog.Root>;
+  );
 }
